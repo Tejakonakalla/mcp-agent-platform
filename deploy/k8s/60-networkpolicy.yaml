@@ -1,0 +1,32 @@
+# default-deny, then allow only: ingress to the API, API -> Ollama + DNS (+ HTTPS egress for optional LangSmith)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: mcp-agent}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: api, namespace: mcp-agent}
+spec:
+  podSelector: {matchLabels: {app: agent-api}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{port: 8000}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: ollama}}}]
+      ports: [{port: 11434}]
+    - to: [{namespaceSelector: {}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - ports: [{port: 443}]      # optional LangSmith; delete this rule to run fully air-gapped
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ollama, namespace: mcp-agent}
+spec:
+  podSelector: {matchLabels: {app: ollama}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: agent-api}}}]
+      ports: [{port: 11434}]

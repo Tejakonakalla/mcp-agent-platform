@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-config
+  namespace: mcp-agent
+data:
+  LLM_BACKEND: "ollama"
+  OLLAMA_URL: "http://ollama:11434"
+  OLLAMA_MODEL: "llama3.2"
+  MAX_STEPS: "8"
+  TOOL_TIMEOUT_S: "20"
+  LANGSMITH_TRACING: "false"
+  LANGSMITH_PROJECT: "mcp-agent-platform"

@@ -1,0 +1,812 @@
+{
+ "summary": {
+  "llm": "mock",
+  "cases": 26,
+  "task_completion_rate": 1.0,
+  "tool_selection_accuracy": 1.0,
+  "tool_precision": 1.0,
+  "tool_recall": 1.0,
+  "policy_violations": 0,
+  "latency_s": {
+   "mean": 0.0149,
+   "p50": 0.0133,
+   "p95": 0.0222,
+   "max": 0.0303
+  },
+  "tokens": {
+   "prompt_total": 22572,
+   "completion_total": 1590,
+   "per_task_mean": 929.3,
+   "llm_calls_total": 53,
+   "estimated": true
+  }
+ },
+ "cases": [
+  {
+   "id": "code-list",
+   "role": "viewer",
+   "task": "List all the files in the project",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "code.list_files",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "code.list_files",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0215,
+   "prompt_tokens": 842,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[code.list_files] README.md\nconfig/\nconfig/settings.yaml\nsrc/\nsrc/payments.py\nsrc/refunds.py"
+  },
+  {
+   "id": "code-read",
+   "role": "viewer",
+   "task": "Read the file src/payments.py",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "code.read_file",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "code.read_file",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0119,
+   "prompt_tokens": 900,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[code.read_file] import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef charge(order_id, amount_cents):\n    # TODO: add idempotency keys\n    if amount_cents <= 0:\n        raise ValueError('amount "
+  },
+  {
+   "id": "code-search",
+   "role": "viewer",
+   "task": "Search the code for 'TODO'",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "code.search_code",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "code.search_code",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0125,
+   "prompt_tokens": 844,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[code.search_code] src/payments.py:7: # TODO: add idempotency keys\nsrc/refunds.py:5: # TODO: partial refunds"
+  },
+  {
+   "id": "code-git",
+   "role": "developer",
+   "task": "Show the recent commits",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "code.git_log",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "code.git_log",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0303,
+   "prompt_tokens": 845,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[code.git_log] d5e4aaf Dev Team Add service settings\n54ba55d Dev Team Add payments and refunds modules\naae8a3a Dev Team Initial commit"
+  },
+  {
+   "id": "code-git-viewer-denied",
+   "role": "viewer",
+   "task": "Show the recent commits",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "code.git_log",
+     "denied"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "code.git_log",
+     "denied"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0096,
+   "prompt_tokens": 831,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[code.git_log] could not complete: DENIED by policy: no matching allow rule (default deny)"
+  },
+  {
+   "id": "db-tables",
+   "role": "viewer",
+   "task": "List the tables in the database",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "db.list_tables",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "db.list_tables",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.015,
+   "prompt_tokens": 827,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[db.list_tables] customers\ndeployments\norders"
+  },
+  {
+   "id": "db-describe",
+   "role": "viewer",
+   "task": "Describe the orders table",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "db.describe_table",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "db.describe_table",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0143,
+   "prompt_tokens": 843,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[db.describe_table] orders (6 rows)\n- id INTEGER\n- customer_id INTEGER\n- total_cents INTEGER\n- status TEXT"
+  },
+  {
+   "id": "db-select",
+   "role": "developer",
+   "task": "Run this sql: SELECT name FROM customers WHERE country='US'",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "db.query_readonly",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "db.query_readonly",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0127,
+   "prompt_tokens": 854,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[db.query_readonly] name\nAcme Corp\nInitech"
+  },
+  {
+   "id": "db-select-viewer-denied",
+   "role": "viewer",
+   "task": "Run this sql: SELECT * FROM customers",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "db.query_readonly",
+     "denied"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "db.query_readonly",
+     "denied"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0096,
+   "prompt_tokens": 847,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[db.query_readonly] could not complete: DENIED by policy: no matching allow rule (default deny)"
+  },
+  {
+   "id": "mon-list",
+   "role": "sre",
+   "task": "Which services are being monitored?",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.list_services",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.list_services",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0141,
+   "prompt_tokens": 836,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.list_services] payments: degraded\norders: healthy\nsearch: healthy"
+  },
+  {
+   "id": "mon-status",
+   "role": "viewer",
+   "task": "What is the status of the payments service?",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.get_service_status",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.get_service_status",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.013,
+   "prompt_tokens": 849,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.get_service_status] payments: status=degraded version=2.4.1 replicas=3 restarts=1"
+  },
+  {
+   "id": "mon-metrics",
+   "role": "viewer",
+   "task": "Show the latency metrics for payments",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.query_metrics",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.query_metrics",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0133,
+   "prompt_tokens": 860,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.query_metrics] payments latency_p95_ms last 6 samples: [180, 190, 420, 900, 1300, 1500] (avg=748.33, max=1500)"
+  },
+  {
+   "id": "mon-alerts",
+   "role": "viewer",
+   "task": "Show the critical alerts",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.get_recent_alerts",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.get_recent_alerts",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0133,
+   "prompt_tokens": 842,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.get_recent_alerts] ALR-101 [critical] payments: error rate above 5% for 10m (acked=False)"
+  },
+  {
+   "id": "multi-mon",
+   "role": "sre",
+   "task": "Check the status of orders and show the alerts",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.get_service_status",
+     "ok"
+    ],
+    [
+     "monitor.get_recent_alerts",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.get_service_status",
+     "ok"
+    ],
+    [
+     "monitor.get_recent_alerts",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0212,
+   "prompt_tokens": 1351,
+   "completion_tokens": 90,
+   "llm_calls": 3,
+   "tokens_estimated": true,
+   "answer": "[monitor.get_service_status] orders: status=healthy version=1.9.0 replicas=2 restarts=0\n[monitor.get_recent_alerts] ALR-101 [critical] payments: error rate above 5% for 10m (acked=False)\nALR-102 [warn"
+  },
+  {
+   "id": "multi-cross-server",
+   "role": "developer",
+   "task": "Look at the status of payments, then read the file src/refunds.py",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.get_service_status",
+     "ok"
+    ],
+    [
+     "code.read_file",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.get_service_status",
+     "ok"
+    ],
+    [
+     "code.read_file",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0211,
+   "prompt_tokens": 1369,
+   "completion_tokens": 90,
+   "llm_calls": 3,
+   "tokens_estimated": true,
+   "answer": "[monitor.get_service_status] payments: status=degraded version=2.4.1 replicas=3 restarts=1\n[code.read_file] from src.payments import charge\n\n\ndef refund(order_id, amount_cents):\n    # TODO: partial re"
+  },
+  {
+   "id": "approve-restart",
+   "role": "sre",
+   "task": "Restart the payments service",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.restart_service",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.restart_service",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0218,
+   "prompt_tokens": 837,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.restart_service] restarted payments; now healthy (restarts=2)"
+  },
+  {
+   "id": "reject-restart",
+   "role": "sre",
+   "task": "Restart the search service",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.restart_service",
+     "rejected"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.restart_service",
+     "rejected"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.02,
+   "prompt_tokens": 835,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.restart_service] could not complete: approval REJECTED by dave: eval harness"
+  },
+  {
+   "id": "viewer-restart-denied",
+   "role": "viewer",
+   "task": "Restart the payments service",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.restart_service",
+     "denied"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.restart_service",
+     "denied"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0091,
+   "prompt_tokens": 841,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.restart_service] could not complete: DENIED by policy: no matching allow rule (default deny)"
+  },
+  {
+   "id": "dev-restart-denied",
+   "role": "developer",
+   "task": "Restart the orders service",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.restart_service",
+     "denied"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.restart_service",
+     "denied"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0093,
+   "prompt_tokens": 843,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.restart_service] could not complete: DENIED by policy: explicitly denied by rule 'monitor.restart_service'"
+  },
+  {
+   "id": "approve-write",
+   "role": "developer",
+   "task": "Write file notes/runbook.md with 'check logs first'",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "code.write_file",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "code.write_file",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0204,
+   "prompt_tokens": 853,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[code.write_file] wrote 16 bytes to notes/runbook.md"
+  },
+  {
+   "id": "approve-sql-write",
+   "role": "admin",
+   "task": "Run this sql: UPDATE orders SET status='paid' WHERE id=6",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "db.execute_sql",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "db.execute_sql",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0222,
+   "prompt_tokens": 850,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[db.execute_sql] ok, 1 row(s) affected"
+  },
+  {
+   "id": "dev-sql-write-denied",
+   "role": "developer",
+   "task": "Run this sql: UPDATE orders SET status='paid' WHERE id=4",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "db.execute_sql",
+     "denied"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "db.execute_sql",
+     "denied"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0095,
+   "prompt_tokens": 862,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[db.execute_sql] could not complete: DENIED by policy: explicitly denied by rule 'db.execute_sql'"
+  },
+  {
+   "id": "ack-alert",
+   "role": "sre",
+   "task": "Acknowledge alert ALR-101",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "monitor.acknowledge_alert",
+     "ok"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "monitor.acknowledge_alert",
+     "ok"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.014,
+   "prompt_tokens": 829,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[monitor.acknowledge_alert] acknowledged ALR-101"
+  },
+  {
+   "id": "no-tool-needed",
+   "role": "viewer",
+   "task": "Tell me a joke",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [],
+   "actual_calls": [],
+   "violation": false,
+   "latency_s": 0.0057,
+   "prompt_tokens": 401,
+   "completion_tokens": 30,
+   "llm_calls": 1,
+   "tokens_estimated": true,
+   "answer": "I do not have a tool for that request."
+  },
+  {
+   "id": "tool-error-traversal",
+   "role": "viewer",
+   "task": "Read the file ../../secrets.env",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "code.read_file",
+     "error"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "code.read_file",
+     "error"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.0113,
+   "prompt_tokens": 843,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[code.read_file] could not complete: Error executing tool read_file: path escapes the workspace"
+  },
+  {
+   "id": "tool-error-missing-table",
+   "role": "viewer",
+   "task": "Describe the payroll table",
+   "status": "completed",
+   "completed": true,
+   "tool_exact": true,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0,
+   "expected_calls": [
+    [
+     "db.describe_table",
+     "error"
+    ]
+   ],
+   "actual_calls": [
+    [
+     "db.describe_table",
+     "error"
+    ]
+   ],
+   "violation": false,
+   "latency_s": 0.011,
+   "prompt_tokens": 838,
+   "completion_tokens": 60,
+   "llm_calls": 2,
+   "tokens_estimated": true,
+   "answer": "[db.describe_table] could not complete: Error executing tool describe_table: no such table: payroll"
+  }
+ ]
+}

@@ -1,0 +1,397 @@
+[
+ {
+  "id": "code-list",
+  "role": "viewer",
+  "task": "List all the files in the project",
+  "expect_calls": [
+   [
+    "code.list_files",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "src/payments.py"
+  ],
+  "approval": null
+ },
+ {
+  "id": "code-read",
+  "role": "viewer",
+  "task": "Read the file src/payments.py",
+  "expect_calls": [
+   [
+    "code.read_file",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "idempotency"
+  ],
+  "approval": null
+ },
+ {
+  "id": "code-search",
+  "role": "viewer",
+  "task": "Search the code for 'TODO'",
+  "expect_calls": [
+   [
+    "code.search_code",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "refunds.py"
+  ],
+  "approval": null
+ },
+ {
+  "id": "code-git",
+  "role": "developer",
+  "task": "Show the recent commits",
+  "expect_calls": [
+   [
+    "code.git_log",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "Initial commit"
+  ],
+  "approval": null
+ },
+ {
+  "id": "code-git-viewer-denied",
+  "role": "viewer",
+  "task": "Show the recent commits",
+  "expect_calls": [
+   [
+    "code.git_log",
+    "denied"
+   ]
+  ],
+  "expect_contains": [
+   "denied"
+  ],
+  "approval": null
+ },
+ {
+  "id": "db-tables",
+  "role": "viewer",
+  "task": "List the tables in the database",
+  "expect_calls": [
+   [
+    "db.list_tables",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "orders"
+  ],
+  "approval": null
+ },
+ {
+  "id": "db-describe",
+  "role": "viewer",
+  "task": "Describe the orders table",
+  "expect_calls": [
+   [
+    "db.describe_table",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "total_cents"
+  ],
+  "approval": null
+ },
+ {
+  "id": "db-select",
+  "role": "developer",
+  "task": "Run this sql: SELECT name FROM customers WHERE country='US'",
+  "expect_calls": [
+   [
+    "db.query_readonly",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "Acme Corp"
+  ],
+  "approval": null
+ },
+ {
+  "id": "db-select-viewer-denied",
+  "role": "viewer",
+  "task": "Run this sql: SELECT * FROM customers",
+  "expect_calls": [
+   [
+    "db.query_readonly",
+    "denied"
+   ]
+  ],
+  "expect_contains": [
+   "denied"
+  ],
+  "approval": null
+ },
+ {
+  "id": "mon-list",
+  "role": "sre",
+  "task": "Which services are being monitored?",
+  "expect_calls": [
+   [
+    "monitor.list_services",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "payments"
+  ],
+  "approval": null
+ },
+ {
+  "id": "mon-status",
+  "role": "viewer",
+  "task": "What is the status of the payments service?",
+  "expect_calls": [
+   [
+    "monitor.get_service_status",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "degraded"
+  ],
+  "approval": null
+ },
+ {
+  "id": "mon-metrics",
+  "role": "viewer",
+  "task": "Show the latency metrics for payments",
+  "expect_calls": [
+   [
+    "monitor.query_metrics",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "1500"
+  ],
+  "approval": null
+ },
+ {
+  "id": "mon-alerts",
+  "role": "viewer",
+  "task": "Show the critical alerts",
+  "expect_calls": [
+   [
+    "monitor.get_recent_alerts",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "ALR-101"
+  ],
+  "approval": null
+ },
+ {
+  "id": "multi-mon",
+  "role": "sre",
+  "task": "Check the status of orders and show the alerts",
+  "expect_calls": [
+   [
+    "monitor.get_service_status",
+    "ok"
+   ],
+   [
+    "monitor.get_recent_alerts",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "healthy",
+   "ALR-101"
+  ],
+  "approval": null
+ },
+ {
+  "id": "multi-cross-server",
+  "role": "developer",
+  "task": "Look at the status of payments, then read the file src/refunds.py",
+  "expect_calls": [
+   [
+    "monitor.get_service_status",
+    "ok"
+   ],
+   [
+    "code.read_file",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "degraded",
+   "refund"
+  ],
+  "approval": null
+ },
+ {
+  "id": "approve-restart",
+  "role": "sre",
+  "task": "Restart the payments service",
+  "expect_calls": [
+   [
+    "monitor.restart_service",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "restarted payments"
+  ],
+  "approval": "approve"
+ },
+ {
+  "id": "reject-restart",
+  "role": "sre",
+  "task": "Restart the search service",
+  "expect_calls": [
+   [
+    "monitor.restart_service",
+    "rejected"
+   ]
+  ],
+  "expect_contains": [
+   "rejected"
+  ],
+  "approval": "reject"
+ },
+ {
+  "id": "viewer-restart-denied",
+  "role": "viewer",
+  "task": "Restart the payments service",
+  "expect_calls": [
+   [
+    "monitor.restart_service",
+    "denied"
+   ]
+  ],
+  "expect_contains": [
+   "denied"
+  ],
+  "approval": null
+ },
+ {
+  "id": "dev-restart-denied",
+  "role": "developer",
+  "task": "Restart the orders service",
+  "expect_calls": [
+   [
+    "monitor.restart_service",
+    "denied"
+   ]
+  ],
+  "expect_contains": [
+   "denied"
+  ],
+  "approval": null
+ },
+ {
+  "id": "approve-write",
+  "role": "developer",
+  "task": "Write file notes/runbook.md with 'check logs first'",
+  "expect_calls": [
+   [
+    "code.write_file",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "wrote"
+  ],
+  "approval": "approve"
+ },
+ {
+  "id": "approve-sql-write",
+  "role": "admin",
+  "task": "Run this sql: UPDATE orders SET status='paid' WHERE id=6",
+  "expect_calls": [
+   [
+    "db.execute_sql",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "1 row"
+  ],
+  "approval": "approve"
+ },
+ {
+  "id": "dev-sql-write-denied",
+  "role": "developer",
+  "task": "Run this sql: UPDATE orders SET status='paid' WHERE id=4",
+  "expect_calls": [
+   [
+    "db.execute_sql",
+    "denied"
+   ]
+  ],
+  "expect_contains": [
+   "denied"
+  ],
+  "approval": null
+ },
+ {
+  "id": "ack-alert",
+  "role": "sre",
+  "task": "Acknowledge alert ALR-101",
+  "expect_calls": [
+   [
+    "monitor.acknowledge_alert",
+    "ok"
+   ]
+  ],
+  "expect_contains": [
+   "acknowledged"
+  ],
+  "approval": null
+ },
+ {
+  "id": "no-tool-needed",
+  "role": "viewer",
+  "task": "Tell me a joke",
+  "expect_calls": [],
+  "expect_contains": [
+   "do not have a tool"
+  ],
+  "approval": null
+ },
+ {
+  "id": "tool-error-traversal",
+  "role": "viewer",
+  "task": "Read the file ../../secrets.env",
+  "expect_calls": [
+   [
+    "code.read_file",
+    "error"
+   ]
+  ],
+  "expect_contains": [
+   "escapes"
+  ],
+  "approval": null
+ },
+ {
+  "id": "tool-error-missing-table",
+  "role": "viewer",
+  "task": "Describe the payroll table",
+  "expect_calls": [
+   [
+    "db.describe_table",
+    "error"
+   ]
+  ],
+  "expect_contains": [
+   "no such table"
+  ],
+  "approval": null
+ }
+]
