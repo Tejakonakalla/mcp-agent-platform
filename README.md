@@ -27,7 +27,8 @@ Captured from the running app with the offline demo model (`LLM_BACKEND=mock`), 
 
 **Sign in** with a demo user.
 
-![Sign in](docs/screenshots/01-login.jpg)
+<img width="1600" height="1000" alt="01-login" src="https://github.com/user-attachments/assets/4e25a86d-61e3-41eb-91a0-fddcc90ae6b0" />
+
 
 **Risky action pauses for approval.** An SRE asks to restart a service. Nothing runs until a different user approves.
 
