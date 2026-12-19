@@ -21,6 +21,38 @@ An agent platform where an LLM can use **real tools over MCP** (source code, a S
                                write = approval)    alerts, restart)
 ```
 
+## Screenshots
+
+Captured from the running app with the offline demo model (`LLM_BACKEND=mock`), using the seeded demo users.
+
+**Sign in** with a demo user.
+
+![Sign in](docs/screenshots/01-login.jpg)
+
+**Risky action pauses for approval.** An SRE asks to restart a service. Nothing runs until a different user approves.
+
+![Run paused for approval](docs/screenshots/02-console-approval.jpg)
+
+**Approvals queue.** An admin sees the reason and approves or rejects. Self-approval is refused.
+
+![Approvals](docs/screenshots/03-approvals.jpg)
+
+**Allowed task runs.** Read-only tools execute right away, with a step timeline and token counts.
+
+![Completed run](docs/screenshots/04-console-result.jpg)
+
+**Blocked by policy.** A viewer asks for the same restart and the policy denies it by default.
+
+![Blocked by policy](docs/screenshots/07-blocked.jpg)
+
+**Tools & access.** Tools are discovered from the MCP servers, each tagged with what your role may do.
+
+![Tools and access](docs/screenshots/05-tools.jpg)
+
+**Audit log.** Every login, policy decision, approval and tool call is recorded (admin only).
+
+![Audit log](docs/screenshots/06-audit.jpg)
+
 ## What it does, mapped to the resume bullets
 
 | Resume claim | Where it lives | How it's verified |
