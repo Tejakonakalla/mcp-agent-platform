@@ -32,27 +32,31 @@ Captured from the running app with the offline demo model (`LLM_BACKEND=mock`), 
 
 **Risky action pauses for approval.** An SRE asks to restart a service. Nothing runs until a different user approves.
 
-![Run paused for approval](docs/screenshots/02-console-approval.jpg)
+<img width="1600" height="1000" alt="02-console-approval" src="https://github.com/user-attachments/assets/a647fe0f-1082-4894-9f72-80388561ca86" />
 
 **Approvals queue.** An admin sees the reason and approves or rejects. Self-approval is refused.
 
-![Approvals](docs/screenshots/03-approvals.jpg)
+<img width="1600" height="1000" alt="03-approvals" src="https://github.com/user-attachments/assets/81641120-7e7c-4662-933d-822ab91f6e25" />
+
 
 **Allowed task runs.** Read-only tools execute right away, with a step timeline and token counts.
 
-![Completed run](docs/screenshots/04-console-result.jpg)
+<img width="1600" height="1000" alt="04-console-result" src="https://github.com/user-attachments/assets/4452c91d-4334-46d9-a978-5c73f905a595" />
+
 
 **Blocked by policy.** A viewer asks for the same restart and the policy denies it by default.
+<img width="1600" height="1000" alt="07-blocked" src="https://github.com/user-attachments/assets/10dd49e7-128e-4b1f-b301-d77be6b7f41f" />
 
-![Blocked by policy](docs/screenshots/07-blocked.jpg)
+
 
 **Tools & access.** Tools are discovered from the MCP servers, each tagged with what your role may do.
+<img width="1600" height="1000" alt="05-tools" src="https://github.com/user-attachments/assets/a3f3f1dd-bbaa-40dd-8fdc-fc38e7471779" />
 
-![Tools and access](docs/screenshots/05-tools.jpg)
+
 
 **Audit log.** Every login, policy decision, approval and tool call is recorded (admin only).
+<img width="1600" height="1000" alt="06-audit" src="https://github.com/user-attachments/assets/b9568523-2695-4308-a021-92aa3c8cf819" />
 
-![Audit log](docs/screenshots/06-audit.jpg)
 
 ## What it does, mapped to the resume bullets
 
