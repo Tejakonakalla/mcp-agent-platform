@@ -7,3 +7,4 @@ deploy/k8s/10-secret.yaml
 eval/results/ollama.*
 *.zip
 .pytest_cache/
+.DS_Store
