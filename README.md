@@ -54,7 +54,9 @@ ollama pull llama3.2
 LLM_BACKEND=ollama uvicorn app.api.main:app_factory --factory --port 8000
 ```
 
-Open <http://localhost:8000/docs> and use **Authorize** with a demo user.
+Open <http://localhost:8000/> for the web interface (sign in, run tasks, approve requests, browse tools, read the audit log). The raw API explorer is at <http://localhost:8000/docs>.
+
+> **Intel Mac note:** if `pip` tries to compile `bcrypt` or `cryptography`, run `pip install --upgrade pip` first, then `pip install --only-binary=:all: -r requirements-dev.txt`.
 
 | User | Role | Can do |
 |---|---|---|

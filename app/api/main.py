@@ -4,7 +4,10 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 import jwt
+from pathlib import Path
+
 from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
@@ -58,6 +61,11 @@ def create_app(settings: Settings | None = None, service: AgentService | None = 
         if p.role != "admin":
             raise HTTPException(403, "admin only")
         return p
+
+    @app.get("/", include_in_schema=False)
+    def ui():
+        return FileResponse(Path(__file__).resolve().parent.parent / "ui" / "index.html",
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/health")
     def health():

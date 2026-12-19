@@ -83,3 +83,9 @@ def test_health_and_metrics(client):
 
 def test_input_validation(client):
     assert client.post("/runs", json={"task": "x"}, headers=H(client, "alice")).status_code == 422
+
+
+def test_ui_is_served(client):
+    r = client.get("/")
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+    assert "Secure MCP Agent Platform" in r.text

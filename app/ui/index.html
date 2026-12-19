@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure MCP Agent Platform</title>
+<style>
+:root{
+  --ink:#060a1c; --ink-2:#0b1130;
+  --text:#eaeeff; --muted:#9ba6d6; --faint:#6b76a8;
+  --indigo:#6366f1; --violet:#8b5cf6; --cyan:#22d3ee;
+  --ok:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  --glass:rgba(255,255,255,.065); --glass-2:rgba(255,255,255,.10);
+  --edge:rgba(255,255,255,.16); --edge-hi:rgba(255,255,255,.42);
+  --r-lg:22px; --r-md:14px; --r-sm:10px;
+  --font:"SF Pro Display","Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:15px/1.55 var(--font);color:var(--text);background:var(--ink);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+/* backdrop: slow aurora glow so the glass has something to refract */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;
+  background:
+   radial-gradient(40% 35% at 15% 20%,rgba(99,102,241,.55),transparent 70%),
+   radial-gradient(35% 35% at 85% 15%,rgba(34,211,238,.32),transparent 70%),
+   radial-gradient(45% 40% at 70% 90%,rgba(139,92,246,.45),transparent 70%),
+   radial-gradient(30% 30% at 10% 85%,rgba(56,189,248,.22),transparent 70%),
+   linear-gradient(160deg,var(--ink),var(--ink-2));
+  filter:saturate(1.1)}
+@media (prefers-reduced-motion:no-preference){body::before{animation:drift 26s ease-in-out infinite alternate}}
+@keyframes drift{to{transform:translate3d(-2%,2%,0) scale(1.06)}}
+a{color:var(--cyan)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* ---------- glass ---------- */
+.glass{position:relative;background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.04));
+  border:1px solid var(--edge);border-radius:var(--r-lg);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:inset 0 1px 0 var(--edge-hi),inset 0 -1px 0 rgba(255,255,255,.05),0 18px 50px -12px rgba(0,0,0,.55);
+  overflow:hidden}
+.glass::before{content:"";position:absolute;inset:0 0 auto 0;height:46%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0));border-radius:inherit}
+.glass>*{position:relative}
+.pad{padding:22px 24px}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.015em}
+h1{font-size:26px} h2{font-size:18px} h3{font-size:15px}
+.sub{color:var(--muted);margin:4px 0 0}
+
+/* ---------- buttons / chips ---------- */
+.btn{position:relative;display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.28);cursor:pointer;
+  padding:10px 18px;border-radius:12px;font-weight:600;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.35) 0,rgba(255,255,255,0) 52%),linear-gradient(135deg,var(--indigo),var(--violet));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px -8px rgba(99,102,241,.9);transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.1)} .btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.good{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 52%),linear-gradient(135deg,#10b981,#06b6d4);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px -8px rgba(16,185,129,.9)}
+.btn.bad{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 52%),linear-gradient(135deg,#f43f5e,#e11d48);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px -8px rgba(244,63,94,.9)}
+.btn.ghost{background:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid var(--edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3);color:var(--text);transition:background .15s,border-color .15s}
+.chip:hover{border-color:rgba(255,255,255,.4);background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.08))}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid transparent}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.t-ok{color:var(--ok);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3)}
+.t-warn{color:var(--warn);background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.3)}
+.t-bad{color:var(--bad);background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.3)}
+.t-mute{color:var(--muted);background:rgba(155,166,214,.12);border-color:rgba(155,166,214,.28)}
+
+/* ---------- forms ---------- */
+label{display:block;font-size:13.5px;color:var(--muted);margin:0 0 6px}
+input[type=text],input[type=password],textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--edge);
+  background:rgba(4,8,28,.45);box-shadow:inset 0 2px 8px rgba(0,0,0,.35);color:var(--text)}
+textarea{resize:vertical;min-height:92px}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+
+/* ---------- shell ---------- */
+#app{display:grid;grid-template-columns:260px 1fr;min-height:100vh;gap:20px;padding:20px}
+.rail{display:flex;flex-direction:column;gap:18px;position:sticky;top:20px;height:calc(100vh - 40px);padding:20px 16px}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px 8px}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--indigo),var(--cyan));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 20px -6px rgba(34,211,238,.7)}
+.brand b{display:block;line-height:1.15;font-size:15px} .brand span{font-size:12px;color:var(--muted)}
+nav{display:flex;flex-direction:column;gap:6px}
+nav button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:11px 14px;border-radius:12px;
+  background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;font-weight:550}
+nav button:hover{color:var(--text);background:rgba(255,255,255,.06)}
+nav button.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border-color:var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.badge[hidden]{display:none}
+.badge{min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#1a1200;background:linear-gradient(180deg,#fde68a,#f59e0b)}
+.me{margin-top:auto;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--edge)}
+.me b{display:block} .me small{color:var(--muted)}
+main{min-width:0;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:6px 4px 10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:20px}
+
+/* ---------- content ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.hint{color:var(--faint);font-size:13px}
+.answer{white-space:pre-wrap;font-family:var(--mono);font-size:13.5px;line-height:1.6;padding:14px 16px;border-radius:14px;
+  background:rgba(4,8,28,.5);border:1px solid var(--edge);box-shadow:inset 0 2px 8px rgba(0,0,0,.35);margin:14px 0 0;max-height:260px;overflow:auto}
+.steps{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.step{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.step code,.mono{font-family:var(--mono);font-size:13.5px}
+.step .meta{color:var(--muted);font-size:12.5px}
+.dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 10px currentColor;background:currentColor}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;margin-top:14px;
+  background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:#fde9a8}
+.kv{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:13px}
+.kv b{color:var(--text);font-weight:600}
+.runlist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.runlist li button{width:100%;text-align:left;padding:11px 13px;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.runlist li button:hover{background:rgba(255,255,255,.1)}
+.runlist .task{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
+.empty{padding:26px 8px;text-align:center;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+.toolcard h3{font-family:var(--mono);font-size:14px;word-break:break-all;margin:10px 0 6px}
+.toolcard p{margin:0;color:var(--muted);font-size:13.5px}
+.params{margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--faint)}
+pre.json{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:rgba(4,8,28,.5);border:1px solid var(--edge);font:12.5px/1.5 var(--mono);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.d{font-family:var(--mono);font-size:12px;color:var(--muted);max-width:520px;word-break:break-word}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:50}
+.toast{padding:12px 16px;border-radius:14px;max-width:360px;font-weight:550;
+  background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.08));border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 var(--edge-hi),0 14px 36px -10px rgba(0,0,0,.6)}
+.toast.err{border-color:rgba(251,113,133,.6)}
+
+/* ---------- login ---------- */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login .glass{width:min(440px,100%);padding:32px 30px}
+.users{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.err{color:var(--bad);min-height:20px;font-size:13.5px;margin:10px 0 0}
+
+@media (max-width:980px){
+  #app{grid-template-columns:1fr;padding:14px}
+  .rail{position:static;height:auto;flex-direction:column;gap:10px;padding:14px}
+  .brand{padding:0}
+  nav{flex-direction:row;flex-wrap:wrap;gap:4px} nav button{padding:8px 12px}
+  .me{margin:0;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .me small{flex:1} .me div{margin:0!important}
+  .grid2{grid-template-columns:1fr}
+}
+@media (max-width:560px){.step{grid-template-columns:auto 1fr}.step .right{grid-column:2}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+const S = { token:null, me:null, view:"console", tools:[], runs:[], approvals:[], current:null, busy:false, health:null };
+try { S.token = sessionStorage.getItem("tok"); } catch(e) {}
+const $ = (s, el=document) => el.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const STATUS = {
+  completed:["Completed","t-ok"], awaiting_approval:["Waiting for approval","t-warn"], failed:["Failed","t-bad"],
+  incomplete:["Stopped at step limit","t-mute"], running:["Running","t-mute"],
+  blocked:["Blocked by policy","t-bad"], rejected:["Rejected by approver","t-bad"], partial:["Done, some steps blocked","t-warn"] };
+const OUTCOME = {
+  ok:["Done","t-ok"], denied:["Blocked by policy","t-bad"], rejected:["Rejected by approver","t-bad"],
+  error:["Tool error","t-warn"], unknown_tool:["Unknown tool","t-warn"] };
+const POLICY = { allow:["Allowed","t-ok"], approval:["Needs approval","t-warn"], deny:["Blocked","t-bad"] };
+function shownStatus(r){
+  const calls = r.calls || [];
+  if (r.status === "completed" && calls.length){
+    const bad = calls.filter(c => c.outcome==="denied" || c.outcome==="rejected").length;
+    if (bad === calls.length) return calls.every(c=>c.outcome==="rejected") ? "rejected" : "blocked";
+    if (bad) return "partial";
+  }
+  return r.status;
+}
+const pill = (map,k) => { const [l,c] = map[k] || [k,"t-mute"]; return `<span class="pill ${c}">${esc(l)}</span>`; };
+
+const EXAMPLES = [
+  ["What is the status of the payments service?","Read"],
+  ["Check the status of orders and show the alerts","Two tools"],
+  ["List the tables in the database","Read"],
+  ["Read the file src/payments.py","Read"],
+  ["Run this sql: SELECT name FROM customers WHERE country='US'","Developer+"],
+  ["Restart the payments service","Needs approval"],
+  ["Write file notes/hello.md with 'hello world'","Needs approval"],
+];
+
+function toast(msg, err=false){
+  const t = document.createElement("div"); t.className = "toast"+(err?" err":""); t.textContent = msg;
+  $("#toasts").appendChild(t); setTimeout(()=>t.remove(), 4200);
+}
+
+async function api(path, o={}){
+  const headers = {...(o.headers||{})};
+  if (S.token) headers.Authorization = "Bearer "+S.token;
+  if (o.json !== undefined){ headers["Content-Type"]="application/json"; o.body = JSON.stringify(o.json); }
+  const r = await fetch(path, {...o, headers});
+  let data = null; try { data = await r.json(); } catch(e) {}
+  if (r.status === 401 && S.token){ logout("Your session ended. Sign in again."); throw new Error("unauthorized"); }
+  if (!r.ok) throw new Error((data && (typeof data.detail==="string" ? data.detail : JSON.stringify(data.detail))) || `Request failed (${r.status})`);
+  return data;
+}
+
+/* ---------------- auth ---------------- */
+function logout(msg){
+  S.token=null; S.me=null; S.current=null; S.runs=[]; S.approvals=[];
+  try { sessionStorage.removeItem("tok"); } catch(e) {}
+  renderLogin(msg||"");
+}
+function renderLogin(msg=""){
+  $("#root").innerHTML = `
+  <div class="login"><form class="glass" id="loginForm" autocomplete="on">
+    <div class="brand" style="padding:0 0 18px"><div class="logo">${logoSvg()}</div>
+      <div><b style="font-size:18px">Secure MCP Agent Platform</b><span>Sign in to use the agent</span></div></div>
+    <label>Quick pick a demo user</label>
+    <div class="users">
+      ${[["alice","viewer"],["bob","developer"],["carol","sre"],["dave","admin"]].map(([u,r])=>
+        `<button type="button" class="chip" data-user="${u}">${u} · ${r}</button>`).join("")}
+    </div>
+    <label for="u">Username</label><input id="u" type="text" name="username" autocomplete="username" required>
+    <div style="height:14px"></div>
+    <label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr" role="alert">${esc(msg)}</div>
+    <div style="margin-top:14px"><button class="btn" style="width:100%;justify-content:center" id="loginBtn">Sign in</button></div>
+    <p class="hint" style="margin:14px 0 0">The password is the one you set when running <span class="mono">python -m app.seed</span>.</p>
+  </form></div>`;
+  $("#loginForm").addEventListener("click", e => { const c = e.target.closest("[data-user]"); if(c){ $("#u").value=c.dataset.user; $("#p").focus(); }});
+  $("#loginForm").addEventListener("submit", async e => {
+    e.preventDefault(); const b=$("#loginBtn"); b.disabled=true; $("#loginErr").textContent="";
+    try{
+      const body = new URLSearchParams({username:$("#u").value.trim(), password:$("#p").value});
+      const r = await fetch("/auth/token",{method:"POST",body});
+      const d = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(r.status===401 ? "Wrong username or password." : (d.detail||"Sign-in failed."));
+      S.token=d.access_token; try{ sessionStorage.setItem("tok",S.token);}catch(e){}
+      await boot();
+    }catch(err){ $("#loginErr").textContent = err.message; b.disabled=false; }
+  });
+  $("#u").focus();
+}
+function logoSvg(){ return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>`; }
+
+/* ---------------- shell ---------------- */
+async function boot(){
+  try{
+    S.me = await api("/me");
+    renderShell(); go("console");
+    refreshTools(); refreshRuns(); pollApprovals(); loadHealth();
+  }catch(e){ if(e.message!=="unauthorized") renderLogin(e.message); }
+}
+function renderShell(){
+  const admin = S.me.role==="admin";
+  $("#root").innerHTML = `
+  <div id="app">
+    <aside class="glass rail">
+      <div class="brand"><div class="logo">${logoSvg()}</div><div><b>MCP Agent<br>Platform</b></div></div>
+      <nav id="nav">
+        <button data-view="console">Agent console</button>
+        <button data-view="approvals">Approvals <span class="badge" id="badge" hidden>0</span></button>
+        <button data-view="tools">Tools & access</button>
+        ${admin?'<button data-view="audit">Audit log</button>':""}
+      </nav>
+      <div class="me"><b>${esc(S.me.username)}</b><small>Role: ${esc(S.me.role)}</small>
+        <div style="margin-top:10px"><button class="chip" id="logout">Sign out</button></div></div>
+    </aside>
+    <main><div id="view"></div></main>
+  </div>`;
+  $("#nav").addEventListener("click", e => { const b=e.target.closest("[data-view]"); if(b) go(b.dataset.view); });
+  $("#logout").onclick = () => logout();
+}
+function go(v){
+  S.view=v;
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.view===v));
+  ({console:viewConsole, approvals:viewApprovals, tools:viewTools, audit:viewAudit})[v]();
+}
+function healthPill(){
+  if(!S.health) return "";
+  const ok = S.health.status==="ok";
+  return `<span class="pill ${ok?"t-ok":"t-warn"}" title="${esc(JSON.stringify(S.health.mcp_servers))}">${ok?"All 3 tool servers online":"Some tool servers offline"}</span>`;
+}
+async function loadHealth(){ try{ S.health = await api("/health"); const h=$("#hp"); if(h) h.innerHTML=healthPill(); }catch(e){} }
+function header(title, sub){ return `<div class="top"><div><h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p></div><div id="hp">${healthPill()}</div></div>`; }
+
+/* ---------------- console ---------------- */
+function viewConsole(){
+  $("#view").innerHTML = header("Agent console","Describe a task. The agent picks tools; the policy decides what actually runs.") + `
+  <div class="grid2">
+    <div class="stack">
+      <section class="glass pad">
+        <h2>New task</h2>
+        <textarea id="task" placeholder="For example: Check the status of payments and show the critical alerts"></textarea>
+        <div class="chips" id="examples">${EXAMPLES.map(([t,tag])=>`<button class="chip" data-ex="${esc(t)}" title="${esc(tag)}">${esc(t.length>42?t.slice(0,40)+"…":t)}</button>`).join("")}</div>
+        <div class="actions"><span class="hint">Ctrl or ⌘ + Enter to run</span>
+          <button class="btn" id="run"><span id="runLabel">Run task</span></button></div>
+      </section>
+      <section id="result"></section>
+    </div>
+    <div class="stack">
+      <section class="glass pad"><h2>Your access</h2><p class="sub">What the policy lets <b>${esc(S.me.role)}</b> do.</p><div id="access" class="kv"></div></section>
+      <section class="glass pad"><h2>Recent runs</h2><ul class="runlist" id="runs"></ul></section>
+    </div>
+  </div>`;
+  $("#examples").onclick = e => { const c=e.target.closest("[data-ex]"); if(c){ $("#task").value=c.dataset.ex; $("#task").focus(); }};
+  $("#run").onclick = runTask;
+  $("#task").addEventListener("keydown", e => { if((e.ctrlKey||e.metaKey)&&e.key==="Enter") runTask(); });
+  $("#runs").onclick = e => { const b=e.target.closest("[data-run]"); if(b){ S.current=S.runs.find(r=>r.id===b.dataset.run); drawResult(); }};
+  drawAccess(); drawRuns(); drawResult();
+}
+function drawAccess(){
+  const el=$("#access"); if(!el) return;
+  const c={allow:0,approval:0,deny:0}; S.tools.forEach(t=>c[t.policy]=(c[t.policy]||0)+1);
+  el.innerHTML = `<span class="pill t-ok">${c.allow} allowed</span><span class="pill t-warn">${c.approval} need approval</span><span class="pill t-bad">${c.deny} blocked</span>`;
+}
+function drawRuns(){
+  const el=$("#runs"); if(!el) return;
+  el.innerHTML = S.runs.length ? S.runs.slice(0,8).map(r=>`<li><button data-run="${esc(r.id)}"><span class="task">${esc(r.task)}</span>${pill(STATUS,shownStatus(r))}</button></li>`).join("")
+    : `<li class="empty">No runs yet. Pick an example above and press Run.</li>`;
+}
+function drawResult(){
+  const el=$("#result"); if(!el) return;
+  const r=S.current;
+  if(!r){ el.innerHTML=""; return; }
+  const calls=r.calls||[], u=r.usage||{};
+  el.innerHTML = `<div class="glass pad">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2>Result</h2>${pill(STATUS,shownStatus(r))}</div>
+    <p class="sub">${esc(r.task)}</p>
+    ${r.status==="awaiting_approval"?`<div class="banner"><div>⏸</div><div><b>Paused for approval.</b> Nothing has run yet. A different user with approval rights (for example an admin) must approve this in the Approvals tab. The run resumes automatically.</div></div>`:""}
+    ${calls.length?`<ul class="steps">${calls.map(stepHtml).join("")}</ul>`:`<p class="hint" style="margin-top:14px">No tools were called.</p>`}
+    ${r.answer?`<pre class="answer">${esc(r.answer)}</pre>`:""}
+    ${r.error?`<div class="banner" style="background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.4);color:#ffd0d8"><div>⚠</div><div>${esc(r.error)}</div></div>`:""}
+    <div class="kv"><span>Prompt tokens <b>${u.prompt??0}</b></span><span>Completion tokens <b>${u.completion??0}</b></span><span>Model calls <b>${u.llm_calls??0}</b></span>${u.estimated?'<span class="hint">(estimated with the demo model)</span>':""}</div>
+  </div>`;
+}
+function stepHtml(c){
+  const col = {ok:"var(--ok)",denied:"var(--bad)",rejected:"var(--bad)",error:"var(--warn)",unknown_tool:"var(--warn)"}[c.outcome]||"var(--muted)";
+  const meta=[c.latency_ms!=null?`${c.latency_ms} ms`:"", c.attempts>1?`${c.attempts} attempts`:"", c.approved_by?`approved by ${c.approved_by}`:"", c.reason||""].filter(Boolean).join(" · ");
+  return `<li class="step"><span class="dot" style="color:${col}"></span><div><code>${esc(c.tool)}</code>${meta?`<div class="meta">${esc(meta)}</div>`:""}</div><div class="right">${pill(OUTCOME,c.outcome)}</div></li>`;
+}
+async function runTask(){
+  const task=$("#task").value.trim(); if(task.length<3){ toast("Describe the task in a few words first.",true); return; }
+  if(S.busy) return; S.busy=true; const b=$("#run"); b.disabled=true; $("#runLabel").innerHTML=`<span class="spin"></span> Running…`;
+  try{
+    const r = await api("/runs",{method:"POST",json:{task}});
+    S.current=r; await refreshRuns(); drawResult();
+    if(r.status==="awaiting_approval"){ toast("Paused: waiting for someone else to approve."); }
+    const st = shownStatus(r);
+    if(st==="completed"){ toast("Task completed."); }
+    else if(st==="blocked"||st==="partial"){ toast("The policy blocked this action. Nothing was changed.", true); }
+  }catch(e){ if(e.message!=="unauthorized") toast(e.message,true); }
+  finally{ S.busy=false; const b2=$("#run"); if(b2){ b2.disabled=false; $("#runLabel").textContent="Run task"; } }
+}
+async function refreshRuns(){ try{ S.runs=await api("/runs"); drawRuns(); }catch(e){} }
+async function refreshTools(){ try{ S.tools=await api("/tools"); drawAccess(); if(S.view==="tools") viewTools(); }catch(e){} }
+
+/* ---------------- approvals ---------------- */
+async function pollApprovals(){
+  clearTimeout(S.poll);
+  if(!S.token) return;
+  try{ S.approvals = await api("/approvals"); const n=S.approvals.length, b=$("#badge"); if(b){ b.textContent=n; b.hidden=!n; } if(S.view==="approvals") drawApprovals(); }catch(e){}
+  S.poll=setTimeout(pollApprovals, 6000);
+}
+function viewApprovals(){
+  $("#view").innerHTML = header("Approvals","Risky actions wait here until someone other than the requester approves them.")+`<div id="appr" class="stack"></div>`;
+  drawApprovals();
+}
+function drawApprovals(){
+  const el=$("#appr"); if(!el) return;
+  if(!S.approvals.length){ el.innerHTML=`<div class="glass pad empty"><h2>Nothing waiting for you</h2><p>Requests you make yourself are approved by someone else, so they never show up here.</p></div>`; return; }
+  el.innerHTML = S.approvals.map(a=>`<section class="glass pad" data-id="${esc(a.id)}">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+      <h2 class="mono" style="font-size:16px">${esc(a.tool)}</h2><span class="pill t-warn">Pending</span></div>
+    <p class="sub">Requested by <b>${esc(a.requested_by)}</b> · ${new Date(a.created*1000).toLocaleString()}</p>
+    <pre class="json">${esc(JSON.stringify(a.args,null,2))}</pre>
+    <div style="margin-top:14px"><label for="r-${esc(a.id)}">Reason (optional, saved in the audit log)</label>
+      <input type="text" id="r-${esc(a.id)}" placeholder="For example: incident INC-42"></div>
+    <div class="actions"><span class="hint">Approving lets the action run right away.</span>
+      <span style="display:flex;gap:10px"><button class="btn bad" data-act="reject">Reject</button><button class="btn good" data-act="approve">Approve</button></span></div>
+  </section>`).join("");
+  el.onclick = async e => {
+    const btn=e.target.closest("[data-act]"); if(!btn) return;
+    const card=btn.closest("[data-id]"), id=card.dataset.id, approve=btn.dataset.act==="approve";
+    card.querySelectorAll("button").forEach(b=>b.disabled=true);
+    try{
+      const run = await api(`/approvals/${id}/decision`,{method:"POST",json:{approve,reason:$("#r-"+id).value||null}});
+      toast(approve?"Approved. The action ran.":"Rejected. Nothing was run."); 
+      S.approvals=S.approvals.filter(a=>a.id!==id); const b=$("#badge"); if(b){ b.textContent=S.approvals.length; b.hidden=!S.approvals.length; }
+      drawApprovals(); refreshRuns();
+    }catch(err){ if(err.message!=="unauthorized"){ toast(err.message,true); card.querySelectorAll("button").forEach(b=>b.disabled=false);} }
+  };
+}
+
+/* ---------------- tools ---------------- */
+function viewTools(){
+  const groups={}; S.tools.forEach(t=>{ const [s]=t.name.split("."); (groups[s]=groups[s]||[]).push(t); });
+  const names={code:"Source code",db:"Database",monitor:"Monitoring"};
+  $("#view").innerHTML = header("Tools & access","Tools found automatically on the connected servers, and what your role may do with each.")+
+  (S.tools.length? Object.entries(groups).map(([s,ts])=>`<h2 style="margin:6px 4px 12px">${esc(names[s]||s)}</h2>
+    <div class="cards" style="margin-bottom:22px">${ts.map(t=>{
+      const props=Object.entries((t.input_schema||{}).properties||{}).map(([k,v])=>`${k}: ${v.type||"any"}`).join(", ");
+      return `<div class="glass pad toolcard">${pill(POLICY,t.policy)}<h3>${esc(t.name)}</h3><p>${esc((t.description||"").split("\n")[0])}</p>${props?`<div class="params">${esc(props)}</div>`:""}</div>`;}).join("")}</div>`).join("")
+    : `<div class="glass pad empty">No tools found yet. Check that the tool servers are online.</div>`);
+}
+
+/* ---------------- audit ---------------- */
+async function viewAudit(){
+  $("#view").innerHTML = header("Audit log","Every login, policy decision, approval and tool run, newest first.")+`<section class="glass pad" id="aud"><div class="empty"><span class="spin"></span></div></section>`;
+  try{
+    const rows=await api("/audit");
+    $("#aud").innerHTML = `<div style="overflow:auto"><table><thead><tr><th>Time</th><th>Who</th><th>Event</th><th>Details</th></tr></thead><tbody>${
+      rows.map(r=>`<tr><td>${new Date(r.ts*1000).toLocaleTimeString()}</td><td>${esc(r.actor||"")}</td><td><span class="pill t-mute">${esc(r.event.replace(/_/g," "))}</span></td><td class="d">${esc(JSON.stringify(r.detail))}</td></tr>`).join("")}</tbody></table></div>`;
+  }catch(e){ if(e.message!=="unauthorized") $("#aud").innerHTML=`<div class="empty">${esc(e.message)}</div>`; }
+}
+
+/* ---------------- start ---------------- */
+S.token ? boot() : renderLogin();
+</script>
+</body>
+</html>
