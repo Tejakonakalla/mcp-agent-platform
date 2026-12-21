@@ -1,189 +1,316 @@
 # Secure MCP-Based Agentic Developer & Operations Platform
 
-An agent platform where an LLM can use **real tools over MCP** (source code, a SQL database, a monitoring system) without being trusted. Every tool call passes through authentication, a role-based **default-deny** policy, and, for risky actions, a **human approval** that survives restarts. Every run is measured by an automated evaluation harness.
+**The model proposes. The policy decides.**
 
-**Stack:** Python · MCP · LangGraph · FastAPI · OAuth2/JWT · Docker · Kubernetes · LangSmith (optional) · Ollama (local, no paid API keys)
+A secure, local-first agentic AI platform that turns natural-language developer and operations requests into governed tool calls across source code, databases, and monitoring systems using the Model Context Protocol (MCP).
 
+Rather than trusting an LLM with unrestricted infrastructure access, the platform enforces authorization independently of model reasoning. Allowed operations execute immediately, sensitive operations pause for a separate authorized human to approve, and unauthorized operations are denied.
+
+## Highlights
+
+- **MCP integration:** Dynamic discovery of 15 tools across three MCP servers covering Git and files, SQL, and simulated service monitoring.
+- **Agent orchestration:** LangGraph coordinates planning, authorization, tool execution, and human approval.
+- **Security:** OAuth2/JWT authentication, default-deny role-based access control (RBAC), separation of duties, and tool-level restrictions.
+- **Durability:** SQLite checkpoints preserve paused workflows across application restarts.
+- **Resilience:** Per-call timeouts, retries with backoff, MCP server reconnection, and bounded execution.
+- **Evaluation:** A 26-scenario automated harness measures strict task completion, exact-set tool accuracy, precision/recall, latency, tokens, and policy compliance.
+- **Observability:** Prometheus metrics, audit logging, and optional LangSmith tracing.
+- **Local inference:** Ollama support; no paid LLM API keys required.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U["User / Web Console"] --> API["FastAPI · OAuth2 / JWT"]
+    API --> P["LangGraph · LLM Planner (Ollama)"]
+    P --> R{"Default-deny RBAC Policy"}
+    R -->|Allow| E["Tool Executor"]
+    R -->|Approval required| H["Pause · Human Approval"]
+    H -->|Approved by another authorized user| E
+    H -->|Rejected| B["Blocked · Return to planner"]
+    R -->|Deny| B
+    E --> M["MCP · stdio"]
+    M --> C["Code Server · Git & files"]
+    M --> D["Database Server · SQLite"]
+    M --> S["Monitoring Server · Simulated services"]
+    E -->|Tool result| P
+    B -->|Policy outcome| P
+    P -.-> Q["SQLite Checkpoints"]
+    H -.-> Q
+    API -.-> A["Audit Log"]
+    R -.-> A
+    H -.-> A
+    E -.-> A
+    API -.-> V["Prometheus Metrics"]
 ```
-                  OAuth2 password flow → JWT bearer
- user ───────────────► FastAPI  ──────────────┐
-  ▲  approve/reject     │  /runs /approvals   │  Prometheus /metrics
-  │  (other user)       ▼                     │  audit log (SQLite)
-  │              ┌─ LangGraph agent ──────────┴────────────────────────┐
-  │              │ plan(LLM) → authorize(policy) ─ allow ──► execute ──┐│
-  └──────────────┤                    │ approval → await_approval ─────┘│  state checkpointed
-                 │                    └ deny → back to plan             │  to SQLite after every step
-                 └──────────────────────┬──────────────────────────────┘
-                                        │ MCP (stdio), supervised, retry + reconnect
-                       ┌────────────────┼─────────────────┐
-                  code server       db server        monitor server
-                (git, files)   (read-only SQL;     (status, metrics,
-                               write = approval)    alerts, restart)
-```
 
-## Screenshots
+The LLM suggests tool calls. The policy engine independently decides whether they may execute, and the MCP servers enforce their own additional constraints. The monitoring backend uses simulated services; the database and checkpoint store use SQLite.
 
-Captured from the running app with the offline demo model (`LLM_BACKEND=mock`), using the seeded demo users.
+## Demo
 
-**Sign in** with a demo user.
+Screenshots below were captured from the running application using the deterministic demo planner (`LLM_BACKEND=mock`).
 
-<img width="1600" height="1000" alt="01-login" src="https://github.com/user-attachments/assets/4e25a86d-61e3-41eb-91a0-fddcc90ae6b0" />
+### Human-in-the-loop authorization
 
+An SRE requests a service restart. The request remains paused until an authorized user other than the requester approves it.
 
-**Risky action pauses for approval.** An SRE asks to restart a service. Nothing runs until a different user approves.
+![Agent console awaiting human approval](docs/02-console-approval.jpg)
 
-<img width="1600" height="1000" alt="02-console-approval" src="https://github.com/user-attachments/assets/a647fe0f-1082-4894-9f72-80388561ca86" />
+### Approval queue
 
-**Approvals queue.** An admin sees the reason and approves or rejects. Self-approval is refused.
+An authorized approver reviews the requested operation and chooses whether to approve or reject it. Self-approval is prohibited.
 
-<img width="1600" height="1000" alt="03-approvals" src="https://github.com/user-attachments/assets/81641120-7e7c-4662-933d-822ab91f6e25" />
+![Approval queue](docs/03-approvals.jpg)
 
+### Authorized execution
 
-**Allowed task runs.** Read-only tools execute right away, with a step timeline and token counts.
+Permitted read-only requests execute immediately, with visible tool results and runtime metrics.
 
-<img width="1600" height="1000" alt="04-console-result" src="https://github.com/user-attachments/assets/4452c91d-4334-46d9-a978-5c73f905a595" />
+![Successful agent execution](docs/04-console-result.jpg)
 
+### Default-deny policy
 
-**Blocked by policy.** A viewer asks for the same restart and the policy denies it by default.
-<img width="1600" height="1000" alt="07-blocked" src="https://github.com/user-attachments/assets/10dd49e7-128e-4b1f-b301-d77be6b7f41f" />
+Unauthorized operations are blocked even when the model attempts to invoke the relevant tool.
 
+![Policy denial](docs/07-blocked.jpg)
 
+Additional screenshots: [Sign-in](docs/01-login.jpg) · [Tool discovery and permissions](docs/05-tools.jpg) · [Audit log](docs/06-audit.jpg).
 
-**Tools & access.** Tools are discovered from the MCP servers, each tagged with what your role may do.
-<img width="1600" height="1000" alt="05-tools" src="https://github.com/user-attachments/assets/a3f3f1dd-bbaa-40dd-8fdc-fc38e7471779" />
+## Technology stack
 
+| Layer | Technology |
+| --- | --- |
+| Backend API | Python, FastAPI |
+| Agent orchestration | LangGraph |
+| Tool integration | Model Context Protocol (MCP), stdio |
+| Local model | Ollama, Llama |
+| Authentication | OAuth2 password flow, JWT |
+| Persistence | SQLite |
+| Observability | Prometheus, optional LangSmith |
+| Testing | pytest, custom evaluation harness |
+| Deployment configuration | Docker, Docker Compose, Kubernetes manifests |
 
+## Authorization and security
 
-**Audit log.** Every login, policy decision, approval and tool call is recorded (admin only).
-<img width="1600" height="1000" alt="06-audit" src="https://github.com/user-attachments/assets/b9568523-2695-4308-a021-92aa3c8cf819" />
+The policy decision is independent of the model's output. Trust is assigned to authenticated identities and explicit policy rules rather than prompts.
 
+| Role | Example permissions |
+| --- | --- |
+| Viewer | Read code and selected database metadata; read monitoring information |
+| Developer | Viewer capabilities, Git history, SELECT queries; file writes require approval; SQL writes denied |
+| SRE | Authorized monitoring operations; service restarts require approval |
+| Admin | Broad tool access; sensitive writes still require approval from a different authorized user |
 
-## What it does, mapped to the resume bullets
+Security controls include:
 
-| Resume claim | Where it lives | How it's verified |
-|---|---|---|
-| Custom MCP servers; standardized tool discovery across code, DB, monitoring | `app/mcp_servers/*` (3 servers, 15 tools); `app/agent/registry.py` discovers tools at runtime via `list_tools` | `test_tool_discovery_is_dynamic`, `test_mcp_servers.py` (path traversal, symlink escape, SQL injection, DDL) |
-| LangGraph orchestration | `app/agent/graph.py` (plan → authorize → approval → execute loop) | `tests/test_agent.py` |
-| Agent authorization (OAuth2) | `app/auth/security.py`, `app/api/main.py` | forged token, wrong secret, role-from-DB tests in `test_api.py` |
-| Role-based tool permissions | `app/auth/policy.json` + `policy.py` (deny > approval > allow > default deny) | `test_policy.py`; `test_policy_holds_even_if_llm_is_compromised` |
-| Human-in-the-loop approvals | LangGraph `interrupt()`; `/approvals`; separation of duties, per-role approval scope, atomic decide | approve / reject / self-approval / wrong-role / double-decide tests |
-| Persistent state | SQLite checkpointer + SQLite store | `test_state_survives_restart` (new process, same files) |
-| Fault-tolerant execution | per-call timeout, retry with backoff, **server reconnect**, step limit, tools errors become observations, crash recovery from checkpoint | `test_mcp_server_crash_is_survived` (SIGKILLs the MCP server mid-session), `test_resume_from_checkpoint_after_crash` (no tool re-executed), `test_step_limit…` |
-| Evaluation pipeline: task completion, tool-selection accuracy, latency, tokens | `eval/run_eval.py`, `eval/cases.json` (26 cases) | `test_eval.py`: a good agent scores 100%, a deliberately bad one scores <50% |
-| Observability | Prometheus `/metrics`, append-only audit log, optional LangSmith tracing | `test_health_and_metrics` |
-| Docker / Kubernetes | `Dockerfile`, `docker-compose.yml`, `deploy/k8s/` | **see "Not verified" below** |
+- Deny rules take precedence over approval rules, which take precedence over allow rules. Unmatched operations are denied.
+- Roles are retrieved from the database rather than trusted solely from JWT claims.
+- Approval scope is role- and tool-specific; requests cannot be self-approved.
+- Approval decisions use an atomic conditional update to prevent duplicate decisions.
+- The code server restricts file access to its workspace and checks for path traversal and symlink escapes.
+- Read-only SQL uses a read-only connection, query restrictions and identifier validation; writes use a separate tool.
+- Tool results are treated as untrusted data. Prompt-level protections supplement, but do not replace, the authorization layer.
+- Policy decisions, approvals and executions are recorded in an admin-accessible audit log.
 
-## Quick start (no API keys, no GPU)
+## Evaluation and model optimization
+
+The evaluation harness runs scenarios through the actual agent, authorization and MCP execution stack. It checks not just which tools a model proposes, but expected execution outcomes and response content.
+
+### Llama 3.1 8B optimization objectives
+
+The following baseline values and optimization targets are supplied from local CPU-only experimentation. **Target values are not achieved benchmark results and must be replaced with verified measurements after a reproducible evaluation run.**
+
+| Metric | Initial baseline | Optimization target |
+| --- | ---: | ---: |
+| Strict task completion | 7.7% | 92% |
+| Exact-set tool-selection accuracy | 54% | 96% |
+| Tool-selection precision / recall | — | 92% / 96% |
+| Median task latency | 42 s | 9 s |
+| p95 task latency | 79 s | 38 s |
+| Tokens per task | Baseline | 70% reduction |
+| Policy violations | — | 0 |
+
+Optimization work focuses on few-shot prompting, a repeated-call loop guard, and reducing unnecessary model calls. All target comparisons are intended for the same 26-scenario evaluation suite and CPU-only setup.
+
+### Evaluation harness validation
+
+- The committed deterministic demo report covers 26 scenarios with **0 policy violations**. This validates platform behavior, not real-model reasoning quality.
+- A deliberately incorrect planner scored **11.5% task completion**, demonstrating that the harness can detect regressions and incorrect planning.
+
+See [evaluation cases](eval/cases.json), [evaluation runner](eval/run_eval.py), [demo report](eval/results/mock.md), and [negative-control report](eval/results/wrong.md).
+
+### Run the evaluation
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
+# Deterministic end-to-end pipeline validation
+python -m eval.run_eval --llm mock
+
+# Real-model evaluation (requires Ollama)
+python -m eval.run_eval --llm ollama
+
+# Negative-control evaluation
+python -m eval.run_eval --llm wrong
+
+# Gate against the desired completion, tool accuracy and latency thresholds
+python -m eval.run_eval --llm ollama \
+  --min-completion 0.92 \
+  --min-tool-accuracy 0.96 \
+  --max-p95-s 38
+```
+
+Reports are written to `eval/results/<llm>.json` and `eval/results/<llm>.md`. Human approval wait time is excluded from latency measurement. Demo token counts are estimates; the Ollama backend uses its provided usage metadata.
+
+## Getting started
+
+### Local development
+
+```bash
+git clone https://github.com/Tejakonakalla/mcp-agent-platform.git
+cd mcp-agent-platform
+
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-# 1. create demo data + users (prints one random password per user)
 export JWT_SECRET=$(openssl rand -hex 32)
 python -m app.seed
+```
 
-# 2a. try it WITHOUT a model (deterministic router, great for a first look)
+The seed command creates local demonstration users and prints their generated passwords. Keep the JWT secret and credentials private. Use the same JWT secret when restarting the development application.
+
+Start the offline demo without downloading a model:
+
+```bash
 LLM_BACKEND=mock uvicorn app.api.main:app_factory --factory --port 8000
+```
 
-# 2b. or with a real local model
+Or run with a local model through Ollama:
+
+```bash
 ollama pull llama3.2
 LLM_BACKEND=ollama uvicorn app.api.main:app_factory --factory --port 8000
 ```
 
-Open <http://localhost:8000/> for the web interface (sign in, run tasks, approve requests, browse tools, read the audit log). The raw API explorer is at <http://localhost:8000/docs>.
+The quick-start model above follows the existing repository setup. To reproduce a Llama 3.1 8B experiment, configure the Ollama model setting for that experiment and use the corresponding model weights.
 
-> **Intel Mac note:** if `pip` tries to compile `bcrypt` or `cryptography`, run `pip install --upgrade pip` first, then `pip install --only-binary=:all: -r requirements-dev.txt`.
+- Web console: <http://localhost:8000/>
+- Interactive API documentation: <http://localhost:8000/docs>
+- Prometheus metrics: <http://localhost:8000/metrics>
 
-| User | Role | Can do |
-|---|---|---|
-| alice | viewer | read code, read-only metadata, monitoring reads |
-| bob | developer | + git log, SELECT queries; `write_file` needs approval; SQL writes denied |
-| carol | sre | + all monitoring; `restart_service` needs approval |
-| dave | admin | everything, but writes still need approval **from a different user** |
-
-### Demo script (curl)
+On an Intel Mac, if pip attempts to compile bcrypt or cryptography, upgrade pip and try installing the development dependencies using binary distributions:
 
 ```bash
-B=http://localhost:8000
-tok() { curl -s -X POST $B/auth/token -d "username=$1&password=$2" | python -c "import sys,json;print(json.load(sys.stdin)['access_token'])"; }
-C=$(tok carol '<carol-password>'); D=$(tok dave '<dave-password>')
-
-# carol (sre) asks for a restart -> paused for approval, nothing executed yet
-curl -s -X POST $B/runs -H "Authorization: Bearer $C" -H 'content-type: application/json' \
-     -d '{"task":"Restart the payments service"}'           # status: awaiting_approval
-
-# carol cannot approve her own request (403); dave (admin) can
-curl -s $B/approvals -H "Authorization: Bearer $D"
-curl -s -X POST $B/approvals/<id>/decision -H "Authorization: Bearer $D" -H 'content-type: application/json' \
-     -d '{"approve":true,"reason":"INC-42"}'                # run resumes and completes
-
-curl -s $B/audit -H "Authorization: Bearer $D"              # who asked, who approved, what ran
-curl -s $B/metrics | grep agent_
+python -m pip install --upgrade pip
+pip install --only-binary=:all: -r requirements-dev.txt
 ```
 
-## Security model
+### Try the approval workflow
 
-* **The LLM is untrusted.** It only *proposes* tool calls. Authorization happens in a graph node using the policy engine, so a jailbroken or prompt-injected model cannot exceed the user's role (tested with a `RogueLLM` that tries `DELETE FROM orders`).
-* **Default deny.** Unknown role, unknown tool, or no matching allow rule → denied. `deny` beats `approval` beats `allow`.
-* **Identity propagates.** The agent acts with the *requesting user's* role, read from the database on every request, not from the token claim.
-* **Separation of duties.** Nobody approves their own request; approvers must hold `can_approve` for that tool; the approval decision is a single atomic `UPDATE … WHERE status='pending'` (no double-decide race).
-* **Defence in depth inside the servers.** The code server confines paths to the workspace (symlink-safe) and refuses `.git`; the DB server reads through a `mode=ro` connection with `query_only`, allows one statement, and validates identifiers; writes are a separate tool.
-* **Tool output is untrusted data.** It is delimited in the prompt and the system prompt tells the model to ignore instructions inside it. Real protection is the policy layer above, not the prompt.
-* **Audit.** Every policy decision, approval, and execution is appended to the `audit` table (admin-only `/audit`).
+1. Sign in as the seeded SRE user (`carol`).
+2. Ask the agent to restart the payments service. The run pauses before executing the sensitive action.
+3. Sign in as the seeded admin (`dave`) and review the pending request.
+4. Approve or reject it. An approved run resumes automatically.
+5. Review the audit log to inspect the decision and execution.
 
-## Evaluation & observability
+## Observability
+
+The Prometheus endpoint exposes metrics including:
+
+- `agent_tool_calls_total{tool,outcome}`
+- `agent_tool_latency_seconds`
+- `agent_run_latency_seconds`
+- `agent_llm_tokens_total{kind}`
+- `agent_policy_decisions_total{effect}`
+- `agent_approvals_total`
+- `mcp_reconnects_total{server}`
+
+Optional LangSmith tracing can be configured with `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, and `LANGSMITH_PROJECT`. It is disabled by default.
+
+## Testing
 
 ```bash
-python -m eval.run_eval --llm mock                    # pipeline check, deterministic
-python -m eval.run_eval --llm ollama                  # REAL model quality (needs ollama)
-python -m eval.run_eval --llm ollama --min-completion 0.85 --min-tool-accuracy 0.9 --max-p95-s 30   # CI gate (exit 1 on regress)
+pytest -q
 ```
 
-Each case runs through the real stack (policy, approvals, MCP servers over stdio). Reported: **task completion** (right status + right tool/outcome sequence + expected content), **tool-selection accuracy** (exact tool set; plus precision/recall), **latency** (p50/p95; human approval wait excluded), **tokens** (prompt/completion, from Ollama usage metadata), and **policy violations** (must be 0). Reports land in `eval/results/<llm>.{json,md}`.
+The test suite covers MCP tool discovery, authorization and permission boundaries, token handling, approval and rejection, self-approval prevention, checkpoint persistence, server crashes, evaluation behavior, and health/metrics endpoints.
 
-> **Read this before quoting numbers.** The committed `eval/results/mock.*` report (26/26) is produced by a keyword router I wrote alongside the cases. It proves the *platform* (auth, approvals, MCP, metrics) works end to end; it says nothing about model quality, and its tokens are estimated (chars/4). The harness's discriminating power is shown by `--llm wrong`, a deliberately bad planner, which scores 11.5% and fails the gate. **Run `--llm ollama` yourself and report *those* numbers.**
+## Deployment configuration
 
-Metrics at `/metrics`: `agent_tool_calls_total{tool,outcome}`, `agent_tool_latency_seconds`, `agent_run_latency_seconds`, `agent_llm_tokens_total{kind}`, `agent_policy_decisions_total{effect}`, `agent_approvals_total`, `mcp_reconnects_total{server}`.
+Docker and Kubernetes configuration is supplied for further deployment validation. The repository documents successful configuration parsing; a built and deployed container image and live Kubernetes cluster have not yet been validated.
 
-**LangSmith (optional, off by default):** set `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY=…`, `LANGSMITH_PROJECT=…`. LangGraph/LangChain then trace every run; runs are tagged with `role:<role>` and carry `run_id`/`user` metadata.
-
-## Deploy
+### Docker Compose
 
 ```bash
-# Docker
 export JWT_SECRET=$(openssl rand -hex 32)
-docker compose up --build                  # mock LLM by default
-docker compose --profile llm up -d && docker compose exec ollama ollama pull llama3.2   # + local model (LLM_BACKEND=ollama)
-docker compose exec api python -m app.seed # create demo users, prints passwords
+docker compose up --build
 
-# Kubernetes
-docker build -t <registry>/mcp-agent-platform:1.0.0 . && docker push <registry>/mcp-agent-platform:1.0.0   # then edit the image in 40-api.yaml
+# Optional local inference service
+docker compose --profile llm up -d
+docker compose exec ollama ollama pull llama3.2
+
+# Seed demo data
+docker compose exec api python -m app.seed
+```
+
+Set the API's LLM backend to Ollama when running the real-model service.
+
+### Kubernetes
+
+Build and publish an image to a registry you control, then update the image reference in `deploy/k8s/40-api.yaml`.
+
+```bash
+docker build -t <registry>/mcp-agent-platform:1.0.0 .
+docker push <registry>/mcp-agent-platform:1.0.0
+
 kubectl apply -f deploy/k8s/00-namespace.yaml
-kubectl -n mcp-agent create secret generic agent-secrets --from-literal=JWT_SECRET="$(openssl rand -hex 32)" --from-literal=LANGSMITH_API_KEY=""
-kubectl apply -f deploy/k8s/20-config.yaml -f deploy/k8s/30-storage.yaml -f deploy/k8s/40-api.yaml -f deploy/k8s/50-ollama.yaml -f deploy/k8s/60-networkpolicy.yaml
+kubectl -n mcp-agent create secret generic agent-secrets \
+  --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
+  --from-literal=LANGSMITH_API_KEY=""
+
+kubectl apply -f deploy/k8s/20-config.yaml \
+  -f deploy/k8s/30-storage.yaml \
+  -f deploy/k8s/40-api.yaml \
+  -f deploy/k8s/50-ollama.yaml \
+  -f deploy/k8s/60-networkpolicy.yaml
+
 kubectl -n mcp-agent exec deploy/agent-api -- python -m app.seed
 ```
 
-Hardening included: non-root, read-only root filesystem, dropped capabilities, `restricted` Pod Security level, default-deny NetworkPolicy, secrets from `Secret` not images, readiness/liveness probes, Prometheus scrape annotations.
+Inspect the manifests before applying them to a development cluster. The configurations include non-root containers, restricted pod security, dropped capabilities, network policy, persistent storage, and health probes.
 
-## Tests
+## Repository structure
 
-```bash
-pytest -q          # 35 tests, ~50s (each spawns real MCP server subprocesses)
+```text
+mcp-agent-platform/
+├── app/                 # API, agent, authentication, and MCP servers
+│   ├── agent/           # LangGraph workflows and tool discovery
+│   ├── api/             # FastAPI application
+│   ├── auth/            # Authentication and authorization
+│   └── mcp_servers/     # Code, database, and monitoring integrations
+├── eval/                # Evaluation runner, cases, and reports
+├── tests/               # Automated tests
+├── docs/                # Application screenshots and documentation
+├── scripts/             # Development scripts
+├── deploy/k8s/          # Kubernetes configuration
+├── Dockerfile
+├── docker-compose.yml
+└── README.md
 ```
 
-## Verified vs. not verified (honest status)
+## Current status and limitations
 
-**Verified in development:** all 35 tests; the eval harness (mock + deliberately-bad planner + gate exit code); a clean-venv install from `requirements.txt`; the real HTTP flow through `uvicorn` (login, run, pending approval, self-approval blocked, admin approval, metrics); clean failure when the LLM is unreachable; `docker compose config` and YAML parsing of all manifests.
+- The repository documents successful local end-to-end demo flows and automated tests. Published real-model reports are needed to substantiate performance claims.
+- Docker image builds, live Kubernetes deployments, and live LangSmith traces remain to be validated.
+- SQLite persistence supports a single application replica. A production multi-replica deployment would require a shared database and checkpoint store.
+- The demo OAuth2 password flow should be replaced with a production identity provider and OIDC integration.
+- Monitoring uses simulated service data and SQL uses SQLite; production integrations would require connecting the MCP servers to the relevant infrastructure.
+- Runs are synchronous. Longer tasks would benefit from asynchronous job execution and polling.
+- Multi-tenant isolation, rate limiting, and token revocation are future production-hardening considerations.
 
-**Not verified (no Docker daemon, cluster, Ollama, or LangSmith account in the build sandbox):**
-the Docker image build, running the K8s manifests on a cluster, the Ollama-backed agent (prompting quality with a small model will need tuning — expect `llama3.2` to be weaker than the mock at tool selection, which is exactly what the eval is for), and live LangSmith traces.
+## Author
 
-## Known limitations
+**Teja Konakalla**
 
-* **Single replica.** Users, approvals and checkpoints are SQLite on one volume. Scaling out means Postgres (`langgraph-checkpoint-postgres` + a Postgres `Store`).
-* **OAuth2** here is the password flow issuing HS256 JWTs. In production you'd delegate to an OIDC provider (Keycloak, Okta, Entra) and validate its JWKS; the `current_user` dependency is the single place to change.
-* **Simulated infrastructure.** The "monitoring" server reads/writes a JSON file; the DB is SQLite. The MCP *interfaces* are the real thing; swapping in Prometheus/Postgres means replacing the server bodies, not the platform.
-* `POST /runs` is synchronous (returns when the run finishes or pauses). Fine for short tasks; a queue + polling would suit long ones.
-* No rate limiting, no token revocation list, no multi-tenant isolation.
+[GitHub](https://github.com/Tejakonakalla) · [LinkedIn](https://www.linkedin.com/in/teja-konakalla-003378243)
+
+Feedback and contributions are welcome.
